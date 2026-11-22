@@ -4,15 +4,28 @@
  */
 
 const requireOption = require('../requireOption');
-const { treatmentsOfAnimal } = require('../../mockData');
 const { daysSince } = require('../../util');
 
+const toPlain = (doc) => (typeof doc.toObject === 'function' ? doc.toObject() : { ...doc });
+
 module.exports = function (objectRepository) {
+    const TreatmentModel = requireOption(objectRepository, 'TreatmentModel');
+
     return function (req, res, next) {
-        res.locals.treatments = treatmentsOfAnimal(res.locals.animal._id).map((treatment) => ({
-            ...treatment,
-            days: daysSince(treatment.date)
-        }));
-        return next();
+        if (typeof res.locals.animal === 'undefined') {
+            return next();
+        }
+
+        return TreatmentModel.find({ _animalId: res.locals.animal._id })
+            .then((treatments) => {
+                res.locals.treatments = treatments
+                    .sort((first, second) => second.date - first.date)
+                    .map((treatment) => ({
+                        ...toPlain(treatment),
+                        days: daysSince(treatment.date)
+                    }));
+                return next();
+            })
+            .catch(next);
     };
 };

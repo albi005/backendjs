@@ -4,16 +4,20 @@
  */
 
 const requireOption = require('../requireOption');
-const { findOwner } = require('../../mockData');
 
 module.exports = function (objectRepository) {
-    return function (req, res, next) {
-        const owner = findOwner(req.params.ownerid);
-        if (!owner) {
-            return next(new Error('Owner not found'));
-        }
+    const OwnerModel = requireOption(objectRepository, 'OwnerModel');
 
-        res.locals.owner = owner;
-        return next();
+    return function (req, res, next) {
+        return OwnerModel.findOne({ _id: req.params.ownerid })
+            .then((owner) => {
+                if (!owner) {
+                    return next(new Error('Owner not found'));
+                }
+
+                res.locals.owner = owner;
+                return next();
+            })
+            .catch(next);
     };
 };

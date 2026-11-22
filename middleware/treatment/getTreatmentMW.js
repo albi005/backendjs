@@ -4,16 +4,20 @@
  */
 
 const requireOption = require('../requireOption');
-const { findTreatment } = require('../../mockData');
 
 module.exports = function (objectRepository) {
-    return function (req, res, next) {
-        const treatment = findTreatment(req.params.treatmentid);
-        if (!treatment) {
-            return next(new Error('Treatment not found'));
-        }
+    const TreatmentModel = requireOption(objectRepository, 'TreatmentModel');
 
-        res.locals.treatment = treatment;
-        return next();
+    return function (req, res, next) {
+        return TreatmentModel.findOne({ _id: req.params.treatmentid })
+            .then((treatment) => {
+                if (!treatment) {
+                    return next(new Error('Treatment not found'));
+                }
+
+                res.locals.treatment = treatment;
+                return next();
+            })
+            .catch(next);
     };
 };

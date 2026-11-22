@@ -5,7 +5,6 @@ zip -FSr backendjs.zip \
     index.js \
     package.json \
     package-lock.json \
-    mockData.js \
     util.js \
     config \
     models \

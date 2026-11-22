@@ -37,7 +37,9 @@
             </div>
         </form>
 
-        <a class="add" href="/animals/<%= animal._id %>/treatments/new">+ Hozzáadás</a>
+        <form method="POST" action="/animals/<%= animal._id %>/treatments/new">
+            <button class="add" type="submit">+ Hozzáadás</button>
+        </form>
 
         <table class="list">
             <tbody>
@@ -50,7 +52,7 @@
                             </label><%= treatment.days %> napja
                         </td>
                         <td>
-                            <input class="editable" type="text" name="description" form="treatment-<%= treatment._id %>" value="<%= treatment.description %>" aria-label="Kezelés leírása">
+                            <input class="editable" type="text" name="description" form="treatment-<%= treatment._id %>" value="<%= treatment.description %>" placeholder="Kezelés leírása ide" aria-label="Kezelés leírása">
                         </td>
                         <td>
                             <form id="treatment-<%= treatment._id %>" method="POST" action="/animals/<%= animal._id %>/treatments/<%= treatment._id %>"></form>

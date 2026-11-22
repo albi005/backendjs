@@ -80,16 +80,22 @@ table.list tr:not(.treatment):hover td {
     padding-right: 12px;
 }
 
-a.add {
+a.add,
+button.add {
     display: inline-block;
     margin: 16px 0 8px;
     padding: 2px 12px;
     background: #2f5e2f;
     color: #dff5df;
     text-decoration: none;
+    border: none;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
 }
 
-a.add:hover {
+a.add:hover,
+button.add:hover {
     background: #3a723a;
 }
 
@@ -145,6 +151,11 @@ select.editable:hover,
 select.editable:focus {
     border-color: #555;
     outline: none;
+}
+
+select.editable option {
+    background: var(--bg);
+    color: var(--text);
 }
 
 .icon-btn {

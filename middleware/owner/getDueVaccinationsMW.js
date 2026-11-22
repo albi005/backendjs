@@ -5,48 +5,74 @@
  */
 
 const requireOption = require('../requireOption');
-const { owners, animalsOfOwner, treatmentsOfAnimal } = require('../../mockData');
 const { daysSince } = require('../../util');
 
 const ANNUAL_VACCINATION_DAYS = 365;
 
-const daysSinceLastVaccination = (animal) => {
-    const dates = treatmentsOfAnimal(animal._id)
-        .filter((treatment) => treatment.vaccinated)
-        .map((treatment) => treatment.date);
-
-    return dates.length === 0 ? null : daysSince(Math.max(...dates));
-};
+const toPlain = (doc) => (typeof doc.toObject === 'function' ? doc.toObject() : doc);
 
 module.exports = function (objectRepository) {
+    const OwnerModel = requireOption(objectRepository, 'OwnerModel');
+    const AnimalModel = requireOption(objectRepository, 'AnimalModel');
+    const TreatmentModel = requireOption(objectRepository, 'TreatmentModel');
+
     return function (req, res, next) {
-        res.locals.owners = owners
-            .map((owner) => {
-                const days = animalsOfOwner(owner._id).map(daysSinceLastVaccination);
+        return Promise.all([
+            OwnerModel.find({}),
+            AnimalModel.find({}),
+            TreatmentModel.find({ vaccinated: true })
+        ])
+            .then(([owners, animals, treatments]) => {
+                const daysSinceLastVaccination = (animal) => {
+                    const dates = treatments
+                        .filter((treatment) => String(treatment._animalId) === String(animal._id))
+                        .map((treatment) => treatment.date);
 
-                if (days.length === 0) {
-                    return { ...owner, vaccination: '–', status: 'none', urgency: -Infinity };
-                }
-
-                if (days.includes(null)) {
-                    return {
-                        ...owner,
-                        vaccination: 'nem volt',
-                        status: 'never',
-                        urgency: Infinity
-                    };
-                }
-
-                const longest = Math.max(...days);
-                return {
-                    ...owner,
-                    vaccination: longest + ' napja',
-                    status: longest > ANNUAL_VACCINATION_DAYS ? 'overdue' : 'recent',
-                    urgency: longest
+                    return dates.length === 0 ? null : daysSince(Math.max(...dates));
                 };
-            })
-            .sort((first, second) => second.urgency - first.urgency);
 
-        return next();
+                res.locals.owners = owners
+                    .map((owner) => {
+                        const plainOwner = toPlain(owner);
+                        const days = animals
+                            .filter((animal) => String(animal._ownerId) === String(owner._id))
+                            .map(daysSinceLastVaccination);
+
+                        if (days.length === 0) {
+                            return {
+                                ...plainOwner,
+                                vaccination: '–',
+                                status: 'none',
+                                urgency: -Infinity
+                            };
+                        }
+
+                        if (days.includes(null)) {
+                            return {
+                                ...plainOwner,
+                                vaccination: 'nem volt',
+                                status: 'never',
+                                urgency: Infinity
+                            };
+                        }
+
+                        const longest = Math.max(...days);
+                        return {
+                            ...plainOwner,
+                            vaccination: longest + ' napja',
+                            status: longest > ANNUAL_VACCINATION_DAYS ? 'overdue' : 'recent',
+                            urgency: longest
+                        };
+                    })
+                    .sort((first, second) => {
+                        if (first.urgency === second.urgency) {
+                            return 0;
+                        }
+                        return second.urgency - first.urgency;
+                    });
+
+                return next();
+            })
+            .catch(next);
     };
 };

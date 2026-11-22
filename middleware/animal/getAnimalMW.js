@@ -4,16 +4,25 @@
  */
 
 const requireOption = require('../requireOption');
-const { findAnimal, withOwner } = require('../../mockData');
 
 module.exports = function (objectRepository) {
-    return function (req, res, next) {
-        const animal = findAnimal(req.params.animalid);
-        if (!animal) {
-            return next(new Error('Animal not found'));
-        }
+    const AnimalModel = requireOption(objectRepository, 'AnimalModel');
+    const OwnerModel = requireOption(objectRepository, 'OwnerModel');
 
-        res.locals.animal = withOwner(animal);
-        return next();
+    return function (req, res, next) {
+        return AnimalModel.findOne({ _id: req.params.animalid })
+            .then((animal) => {
+                if (!animal) {
+                    return next(new Error('Animal not found'));
+                }
+
+                return OwnerModel.findOne({ _id: animal._ownerId }).then((owner) => {
+                    animal.ownerName = owner ? owner.name : '';
+                    animal.ownerAddress = owner ? owner.address : '';
+                    res.locals.animal = animal;
+                    return next();
+                });
+            })
+            .catch(next);
     };
 };

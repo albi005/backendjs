@@ -6,9 +6,34 @@
  */
 
 const requireOption = require('../requireOption');
+const { now } = require('../../util');
 
 module.exports = function (objectRepository) {
+    const TreatmentModel = requireOption(objectRepository, 'TreatmentModel');
+
     return function (req, res, next) {
-        next();
+        if (req.method !== 'POST' || typeof res.locals.animal === 'undefined') {
+            return next();
+        }
+
+        if (typeof res.locals.treatment === 'undefined') {
+            res.locals.treatment = new TreatmentModel();
+            res.locals.treatment._animalId = res.locals.animal._id;
+            res.locals.treatment.date = now();
+            res.locals.treatment.vaccinated = Boolean(req.body && req.body.vaccinated);
+            res.locals.treatment.description = (req.body && req.body.description) || '';
+        } else {
+            if (!req.body || typeof req.body.description === 'undefined') {
+                return next();
+            }
+
+            res.locals.treatment.vaccinated = Boolean(req.body.vaccinated);
+            res.locals.treatment.description = req.body.description;
+        }
+
+        return res.locals.treatment
+            .save()
+            .then(() => res.redirect('/animals/' + res.locals.animal._id))
+            .catch(next);
     };
 };

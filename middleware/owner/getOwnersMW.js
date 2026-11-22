@@ -4,11 +4,16 @@
  */
 
 const requireOption = require('../requireOption');
-const { owners } = require('../../mockData');
 
 module.exports = function (objectRepository) {
+    const OwnerModel = requireOption(objectRepository, 'OwnerModel');
+
     return function (req, res, next) {
-        res.locals.owners = owners;
-        return next();
+        return OwnerModel.find({})
+            .then((owners) => {
+                res.locals.owners = owners;
+                return next();
+            })
+            .catch(next);
     };
 };

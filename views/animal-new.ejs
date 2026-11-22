@@ -17,10 +17,10 @@
 
                     <div class="field">
                         <span class="label">Tulajdonos:</span>
-                        <select class="editable" name="ownerId" aria-label="Tulajdonos">
+                        <select class="editable" name="ownerId" required aria-label="Tulajdonos">
                             <option value="">Válassz tulajdonost</option>
                             <% owners.forEach(function (owner) { %>
-                                <option value="<%= owner._id %>"><%= owner.name %></option>
+                                <option value="<%= owner._id %>"<%= typeof selectedOwnerId !== 'undefined' && selectedOwnerId === String(owner._id) ? ' selected' : '' %>><%= owner.name %></option>
                             <% }); %>
                         </select>
                     </div>
