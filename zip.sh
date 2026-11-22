@@ -11,4 +11,5 @@ zip -FSr backendjs.zip \
     route \
     middleware \
     views \
-    static
+    static \
+    test
